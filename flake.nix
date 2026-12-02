@@ -19,7 +19,7 @@
             src = self;
             # python3 registers the hook ABI type check (tools/verify_dev_hooks.py --types-only).
             nativeBuildInputs = with pkgs; [ cmake pkg-config python3 ];
-            buildInputs = with pkgs; [ lua glib gtk4 libadwaita gtk4-layer-shell wayland ];
+            buildInputs = with pkgs; [ lua glib gtk4 libadwaita gtk4-layer-shell wayland librsvg cairo ];
             # LD_PRELOAD probes need compositor symbols, absent in Nix's ELF wrapper.
             cmakeFlags = [
               "-DBUILD_TESTING=ON"

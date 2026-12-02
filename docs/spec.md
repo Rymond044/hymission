@@ -159,6 +159,15 @@ v1 采用 compositor-side preview 渲染。
 - overview 只影响 preview 的绘制和输入命中
 - overview 结束后无需“恢复 layout 状态”，因为真实窗口从未被改写
 
+### 5.1 Application labels
+
+- `app_labels_enabled = 1` (default) draws an application icon and name inside the lower edge of each eligible main overview preview, independently of `show_focus_indicator`.
+- Names resolve from desktop IDs, then StartupWMClass and executable aliases; unknown applications retain their app ID.
+- SVG/PNG icons use the configured GTK icon theme and its inheritance chain, then hicolor and pixmaps. Missing icons fall back to `application-x-executable` when available.
+- Chips preserve preview geometry and input behavior. Previews smaller than the chip eligibility threshold omit the chip; dragging temporarily hides labels alongside selection chrome.
+- Metadata and render textures are cached for the current overview session and released on close. No extra window or background process is created.
+- Disabling application labels preserves the previous selected-window title behavior under `show_focus_indicator`.
+
 ## 6. 输入与交互
 
 ### 6.1 打开 / 关闭

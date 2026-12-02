@@ -1,6 +1,7 @@
 #pragma once
 
 #include "hook_broker.hpp"
+#include "app_identity.hpp"
 #include "idle_task.hpp"
 struct SEventLoopDoLaterLock;
 
@@ -921,6 +922,7 @@ class OverviewController {
     [[nodiscard]] bool shouldHideLayerSurface(const PHLLS& layer, const PHLMONITOR& monitor) const;
     void renderBackdrop() const;
     void renderSelectionChrome() const;
+    void renderAppLabels() const;
     void renderCollapsedGroupLabels() const;
     void renderDraggedWindowPreview() const;
     void captureDraggedWindowTexture();
@@ -939,6 +941,9 @@ class OverviewController {
                       const State* previousLayoutState = nullptr) const;
     State  m_state;
     HANDLE m_handle = nullptr;
+    mutable AppIdentityCache m_appIdentities;
+    mutable std::unordered_map<std::string, SP<Render::ITexture>> m_appLabelTextures;
+    mutable std::unordered_map<std::string, SP<Render::ITexture>> m_appIconTextures;
 
     hooks::Lease*            m_surfaceTexBoxHook = nullptr;
     hooks::Lease*            m_surfaceBoundingBoxHook = nullptr;

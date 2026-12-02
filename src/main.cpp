@@ -484,6 +484,7 @@ static void registerConfigValues() {
     INT_CONF("grouped_windows_collapsed_labels", 1);
     INT_CONF("grouped_windows_collapsed_scroll", 1);
     INT_CONF("pick_labels_direct_activate", 0);
+    INT_CONF("app_labels_enabled", 1);
     INT_CONF("window_decoration_enabled", 1);
     INT_CONF("close_button_enabled", 0);
     INT_CONF("close_button_size", 18);

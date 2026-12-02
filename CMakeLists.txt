@@ -29,6 +29,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(HYPR_DEPS REQUIRED hyprland)
 pkg_check_modules(LUA REQUIRED lua)
 pkg_check_modules(GLIB REQUIRED glib-2.0)
+pkg_check_modules(APP_LABEL_DEPS REQUIRED IMPORTED_TARGET gio-unix-2.0 cairo librsvg-2.0)
 pkg_check_modules(GTK4 REQUIRED gtk4)
 pkg_check_modules(ADWAITA REQUIRED IMPORTED_TARGET libadwaita-1)
 pkg_check_modules(GTK4_LAYER_SHELL REQUIRED gtk4-layer-shell-0)
@@ -39,6 +40,8 @@ add_library(hymission SHARED
   src/mission_layout.cpp
   src/overview_logic.cpp
   src/overview_controller.cpp
+  src/app_identity.cpp
+  src/app_icon.cpp
   src/stage_logic.cpp
   src/stage_controller.cpp
   src/stage_edge_effect.cpp
@@ -58,7 +61,7 @@ if(EXISTS "${HYPRLAND_INCLUDE_ROOT}/hyprland/src")
 endif()
 
 target_link_directories(hymission PRIVATE ${HYPR_DEPS_LIBRARY_DIRS} ${LUA_LIBRARY_DIRS} ${GLIB_LIBRARY_DIRS})
-target_link_libraries(hymission PRIVATE ${HYPR_DEPS_LIBRARIES} ${LUA_LIBRARIES} ${GLIB_LIBRARIES})
+target_link_libraries(hymission PRIVATE PkgConfig::APP_LABEL_DEPS ${HYPR_DEPS_LIBRARIES} ${LUA_LIBRARIES} ${GLIB_LIBRARIES})
 
 add_executable(hymission-search-input src/search_input.cpp)
 target_include_directories(hymission-search-input PRIVATE ${GTK4_INCLUDE_DIRS} ${GTK4_LAYER_SHELL_INCLUDE_DIRS})
@@ -74,6 +77,10 @@ add_executable(hymission-layout-demo
 target_include_directories(hymission-layout-demo PRIVATE src)
 
 if(BUILD_TESTING)
+  add_executable(hymission-app-labels-test tools/app_labels_test.cpp src/app_identity.cpp src/app_icon.cpp)
+  target_include_directories(hymission-app-labels-test PRIVATE src)
+  target_link_libraries(hymission-app-labels-test PRIVATE PkgConfig::APP_LABEL_DEPS)
+  add_test(NAME hymission-app-labels-test COMMAND hymission-app-labels-test)
   add_library(hymission-tiles-test MODULE tools/tiles_native_test_plugin.cpp)
   get_target_property(TILES_TEST_INCLUDES hymission INCLUDE_DIRECTORIES)
   target_include_directories(hymission-tiles-test PRIVATE ${TILES_TEST_INCLUDES})

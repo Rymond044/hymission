@@ -10,6 +10,8 @@
 #include "hook_symbols.hpp"
 #include <linux/input-event-codes.h>
 
+#include "app_icon.hpp"
+
 #include <algorithm>
 #include <any>
 #include <cmath>
@@ -12320,6 +12322,9 @@ void OverviewController::deactivate() {
     m_stripSnapshotsDirty = false;
     m_stripSnapshotRefreshScheduled = false;
     m_state = {};
+    m_appIdentities.clear();
+    m_appLabelTextures.clear();
+    m_appIconTextures.clear();
     StageController::finishOverview();
     for (const auto& ownedMonitor : ownedMonitors) {
         g_pHyprRenderer->damageMonitor(ownedMonitor);
@@ -13768,18 +13773,78 @@ void OverviewController::renderSelectionChrome() const {
             const Rect  rectGlobal = currentPreviewRect(window);
             const Rect  rect = rectToMonitorRenderLocal(rectGlobal, renderMonitor);
             renderOutline(rectGlobal, colorWithAlphaMultiplier(focusSelectedColor(), progress), focusSelectedThickness());
-            auto texture =
-                g_pHyprRenderer->renderText(window.title, colorWithAlphaMultiplier(focusTitleColor(), progress), scaleFontSizeForRender(renderMonitor, 16), false, "",
-                                            static_cast<int>(rect.width));
-            if (texture) {
-                const Rect titleRect =
-                    makeRect(rect.x, std::max(scaleLengthForRender(renderMonitor, 8.0), rect.y - texture->m_size.y - scaleLengthForRender(renderMonitor, TITLE_PADDING)),
-                             texture->m_size.x, texture->m_size.y);
-                g_pHyprOpenGL->renderTexture(renderContext(), texture, toBox(titleRect), {});
+            if (getConfigInt(m_handle, "plugin:hymission:app_labels_enabled", 1) == 0) {
+                auto texture =
+                    g_pHyprRenderer->renderText(window.title, colorWithAlphaMultiplier(focusTitleColor(), progress), scaleFontSizeForRender(renderMonitor, 16), false, "",
+                                                static_cast<int>(rect.width));
+                if (texture) {
+                    const Rect titleRect =
+                        makeRect(rect.x, std::max(scaleLengthForRender(renderMonitor, 8.0), rect.y - texture->m_size.y - scaleLengthForRender(renderMonitor, TITLE_PADDING)),
+                                 texture->m_size.x, texture->m_size.y);
+                    g_pHyprOpenGL->renderTexture(renderContext(), texture, toBox(titleRect), {});
+                }
             }
         }
     }
 
+    renderAppLabels();
+}
+
+void OverviewController::renderAppLabels() const {
+    if (getConfigInt(m_handle, "plugin:hymission:app_labels_enabled", 1) == 0)
+        return;
+    const auto monitor = renderContext().m_data.pMonitor.lock();
+    if (!monitor)
+        return;
+    const double progress = visualProgress();
+    const double iconSize = scaleLengthForRender(monitor, 22.0);
+    const double pad = scaleLengthForRender(monitor, 6.0);
+    const int fontSize = scaleFontSizeForRender(monitor, 14);
+    const CHyprColor textColor = focusTitleColor();
+    for (const auto& managed : m_state.windows) {
+        if (managed.targetMonitor != monitor || !managed.window)
+            continue;
+        const Rect rect = rectToMonitorRenderLocal(currentPreviewRect(managed), monitor);
+        if (rect.width < iconSize + pad * 6 || rect.height < iconSize + pad * 4)
+            continue;
+        const auto& identity = m_appIdentities.lookup(managed.window->metadata().appID());
+        const int pixels = std::max(1, static_cast<int>(std::lround(iconSize)));
+        const std::string iconKey = identity.iconPath + ":" + std::to_string(pixels);
+        auto [iconIt, newIcon] = m_appIconTextures.try_emplace(iconKey);
+        if (newIcon && !identity.iconPath.empty()) {
+            // SVG/PNG загружаются один раз на размер и тему, без GTK-окна в композиторе.
+            if (auto* surface = loadAppIconSurface(identity.iconPath, pixels)) {
+                iconIt->second = g_pHyprRenderer->createTexture(surface);
+                cairo_surface_destroy(surface);
+            }
+        }
+        const auto& icon = iconIt->second;
+        const double iconWidth = icon ? iconSize + pad : 0.0;
+        // Квантование ширины ограничивает число текстур во время анимации.
+        const int maxWidth = std::max(1, static_cast<int>(std::min(rect.width - iconWidth - pad * 4, scaleLengthForRender(monitor, 400.0))) / 16 * 16);
+        const std::string textKey = identity.name + ":" + std::to_string(fontSize) + ":" + std::to_string(maxWidth) + ":" + std::to_string(textColor.getAsHex());
+        if (m_appLabelTextures.size() > 512)
+            m_appLabelTextures.clear();
+        auto [textIt, newText] = m_appLabelTextures.try_emplace(textKey);
+        if (newText)
+            textIt->second = g_pHyprRenderer->renderText(identity.name, textColor, fontSize, false, "", maxWidth);
+        const auto& text = textIt->second;
+        if (!text)
+            continue;
+        const double height = std::max(iconSize, text->m_size.y) + pad * 2;
+        const double width = text->m_size.x + iconWidth + pad * 2;
+        // Плашка внутри нижнего края не пересекает соседние preview и верхние кнопки.
+        const Rect chip = makeRect(rect.x + (rect.width - width) / 2, rect.y + rect.height - height - pad, width, height);
+        g_pHyprOpenGL->renderRect(renderContext(), toBox(chip), CHyprColor(0.06, 0.07, 0.09, 0.85 * progress), {.round = static_cast<int>(pad * 1.5)});
+        if (icon) {
+            const double factor = iconSize / std::max(icon->m_size.x, icon->m_size.y);
+            const double iw = icon->m_size.x * factor, ih = icon->m_size.y * factor;
+            const Rect iconRect = makeRect(chip.x + pad + (iconSize - iw) / 2, chip.y + (height - ih) / 2, iw, ih);
+            g_pHyprOpenGL->renderTexture(renderContext(), icon, toBox(iconRect), {.a = static_cast<float>(progress)});
+        }
+        const Rect textRect = makeRect(chip.x + pad + iconWidth, chip.y + (height - text->m_size.y) / 2, text->m_size.x, text->m_size.y);
+        g_pHyprOpenGL->renderTexture(renderContext(), text, toBox(textRect), {.a = static_cast<float>(progress)});
+    }
 }
 
 void OverviewController::renderDraggedWindowPreview() const {
