@@ -11,6 +11,7 @@
 #include <linux/input-event-codes.h>
 
 #include "app_icon.hpp"
+#include "app_label_geometry.hpp"
 
 #include <algorithm>
 #include <any>
@@ -13797,10 +13798,12 @@ void OverviewController::renderAppLabels() const {
     if (!monitor)
         return;
     const double progress = visualProgress();
-    const double iconSize = scaleLengthForRender(monitor, 22.0);
+    const double iconSize = scaleLengthForRender(monitor, 48.0);
     const double pad = scaleLengthForRender(monitor, 6.0);
-    const int fontSize = scaleFontSizeForRender(monitor, 14);
+    const int fontSize = scaleFontSizeForRender(monitor, 16);
     const CHyprColor textColor = focusTitleColor();
+    const Rect screen = makeRect(0, 0, monitor->m_transformedSize.x, monitor->m_transformedSize.y);
+    const double margin = scaleLengthForRender(monitor, 8.0);
     for (const auto& managed : m_state.windows) {
         if (managed.targetMonitor != monitor || !managed.window)
             continue;
@@ -13819,9 +13822,8 @@ void OverviewController::renderAppLabels() const {
             }
         }
         const auto& icon = iconIt->second;
-        const double iconWidth = icon ? iconSize + pad : 0.0;
         // Квантование ширины ограничивает число текстур во время анимации.
-        const int maxWidth = std::max(1, static_cast<int>(std::min(rect.width - iconWidth - pad * 4, scaleLengthForRender(monitor, 400.0))) / 16 * 16);
+        const int maxWidth = std::max(1, static_cast<int>(std::min({rect.width, screen.width - margin * 2, scaleLengthForRender(monitor, 400.0)})) / 16 * 16);
         const std::string textKey = identity.name + ":" + std::to_string(fontSize) + ":" + std::to_string(maxWidth) + ":" + std::to_string(textColor.getAsHex());
         if (m_appLabelTextures.size() > 512)
             m_appLabelTextures.clear();
@@ -13831,19 +13833,26 @@ void OverviewController::renderAppLabels() const {
         const auto& text = textIt->second;
         if (!text)
             continue;
-        const double height = std::max(iconSize, text->m_size.y) + pad * 2;
-        const double width = text->m_size.x + iconWidth + pad * 2;
-        // Плашка внутри нижнего края не пересекает соседние preview и верхние кнопки.
-        const Rect chip = makeRect(rect.x + (rect.width - width) / 2, rect.y + rect.height - height - pad, width, height);
-        g_pHyprOpenGL->renderRect(renderContext(), toBox(chip), CHyprColor(0.06, 0.07, 0.09, 0.85 * progress), {.round = static_cast<int>(pad * 1.5)});
+        const auto placement = appLabelGeometry(rect, screen, icon ? iconSize : 0, text->m_size.x, text->m_size.y, pad, margin);
+        if (!placement)
+            continue;
         if (icon) {
             const double factor = iconSize / std::max(icon->m_size.x, icon->m_size.y);
             const double iw = icon->m_size.x * factor, ih = icon->m_size.y * factor;
-            const Rect iconRect = makeRect(chip.x + pad + (iconSize - iw) / 2, chip.y + (height - ih) / 2, iw, ih);
+            const Rect iconRect = makeRect(placement->icon.x + (iconSize - iw) / 2, placement->icon.y + (iconSize - ih) / 2, iw, ih);
             g_pHyprOpenGL->renderTexture(renderContext(), icon, toBox(iconRect), {.a = static_cast<float>(progress)});
         }
-        const Rect textRect = makeRect(chip.x + pad + iconWidth, chip.y + (height - text->m_size.y) / 2, text->m_size.x, text->m_size.y);
-        g_pHyprOpenGL->renderTexture(renderContext(), text, toBox(textRect), {.a = static_cast<float>(progress)});
+        // Небольшая тень делает светлый текст читаемым без фоновой плашки.
+        auto [shadowIt, newShadow] = m_appLabelTextures.try_emplace(textKey + ":shadow");
+        if (newShadow)
+            shadowIt->second = g_pHyprRenderer->renderText(identity.name, CHyprColor(0.0, 0.0, 0.0, 0.75), fontSize, false, "", maxWidth);
+        if (shadowIt->second) {
+            Rect shadowRect = placement->text;
+            shadowRect.x += scaleLengthForRender(monitor, 1.0);
+            shadowRect.y += scaleLengthForRender(monitor, 1.0);
+            g_pHyprOpenGL->renderTexture(renderContext(), shadowIt->second, toBox(shadowRect), {.a = static_cast<float>(progress)});
+        }
+        g_pHyprOpenGL->renderTexture(renderContext(), text, toBox(placement->text), {.a = static_cast<float>(progress)});
     }
 }
 

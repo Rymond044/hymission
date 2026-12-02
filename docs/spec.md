@@ -161,10 +161,11 @@ v1 采用 compositor-side preview 渲染。
 
 ### 5.1 Application labels
 
-- `app_labels_enabled = 1` (default) draws an application icon and name inside the lower edge of each eligible main overview preview, independently of `show_focus_indicator`.
+- `app_labels_enabled = 1` (default) draws a 48-logical-pixel application icon straddling the lower edge of each eligible main overview preview, with the name centered underneath and no background pill, independently of `show_focus_indicator`.
 - Names resolve from desktop IDs, then StartupWMClass and executable aliases; unknown applications retain their app ID.
 - SVG/PNG icons use the configured GTK icon theme and its inheritance chain, then hicolor and pixmaps. Missing icons fall back to `application-x-executable` when available.
-- Chips preserve preview geometry and input behavior. Previews smaller than the chip eligibility threshold omit the chip; dragging temporarily hides labels alongside selection chrome.
+- Labels preserve preview geometry and input behavior. The icon overlaps the bottom edge halfway and the name lies below it. The entire stack shifts inward at monitor edges without clipping; fully offscreen previews omit the label. Very small previews omit the label; dragging temporarily hides labels alongside selection chrome. Text uses a small shadow for readability.
+- Leave at least 60 logical pixels below the preview for labels; increase `outer_padding_bottom` and `row_spacing` when arranging dense grids. Explicit per-side paddings take precedence over `outer_padding`.
 - Metadata and render textures are cached for the current overview session and released on close. No extra window or background process is created.
 - Disabling application labels preserves the previous selected-window title behavior under `show_focus_indicator`.
 

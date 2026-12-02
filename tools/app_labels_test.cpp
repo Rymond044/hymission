@@ -1,4 +1,5 @@
 #include "app_icon.hpp"
+#include "app_label_geometry.hpp"
 #include "app_identity.hpp"
 #include <cstdint>
 #include <filesystem>
@@ -16,7 +17,35 @@ static void write(const fs::path &path, const std::string &text) {
     fs::create_directories(path.parent_path());
     std::ofstream(path) << text;
 }
+static void checkPlacement() {
+    using hymission::Rect;
+    using hymission::appLabelGeometry;
+    const auto normal = appLabelGeometry({100, 100, 300, 200}, {0, 0, 1440, 900}, 48, 120, 20, 6, 8);
+    check(normal && normal->icon.y == 276 && normal->text.y == 330, "icon crosses bottom edge; text below");
+    check(normal->icon.centerX() == 250 && normal->text.centerX() == 250, "icon and text centered");
+    const auto missing = appLabelGeometry({100, 100, 300, 200}, {0, 0, 1440, 900}, 0, 120, 20, 6, 8);
+    check(missing && missing->text.y == 306, "missing icon keeps name outside preview");
+    for (double scale : {1.0, 1.5, 2.0}) {
+        for (const Rect logical : {Rect{0, 0, 1440, 900}, Rect{0, 0, 1080, 1920}, Rect{0, 0, 640, 480}}) {
+            const Rect screen{0, 0, logical.width * scale, logical.height * scale};
+            for (double x : {-50.0, logical.width / 2 - 150, logical.width - 250}) {
+                for (double y : {-50.0, logical.height / 2 - 100, logical.height - 200, logical.height - 80}) {
+                    const auto placement = appLabelGeometry({x * scale, y * scale, 300 * scale, 200 * scale}, screen,
+                                                            48 * scale, 180 * scale, 20 * scale, 6 * scale, 8 * scale);
+                    check(placement.has_value(), "edge placement exists");
+                    for (const auto& box : {placement->icon, placement->text})
+                        check(box.x >= 8 * scale && box.y >= 8 * scale && box.x + box.width <= screen.width - 8 * scale &&
+                              box.y + box.height <= screen.height - 8 * scale, "labels stay inside monitor at all edges/scales");
+                    check(placement->icon.centerX() == placement->text.centerX(), "edge clamping preserves alignment");
+                }
+            }
+        }
+    }
+    check(!appLabelGeometry({2000, 100, 300, 200}, {0, 0, 1440, 900}, 48, 120, 20, 6, 8), "offscreen label hidden");
+    check(!appLabelGeometry({0, 0, 100, 100}, {0, 0, 40, 40}, 48, 120, 20, 6, 8), "screen too small");
+}
 int main(int argc, char **argv) {
+    checkPlacement();
     if (argc == 2) {
         hymission::AppIdentityCache cache;
         for (const char *id : {"kitty", "chromium", "org.gnome.Nautilus", "com.mitchellh.ghostty", "unknown-app"}) {
@@ -81,5 +110,5 @@ int main(int argc, char **argv) {
     auto *alpha = hymission::loadAppIconSurface(png, 1);
     check(alpha && *reinterpret_cast<uint32_t *>(cairo_image_surface_get_data(alpha)) == 0x80804020, "premultiplied native ARGB");
     cairo_surface_destroy(alpha);
-    std::cout << "Application identities, theme inheritance, fallback, caching and icon decoding passed\n";
+    std::cout << "Label geometry, screen bounds, application identities, themes, caching and icon decoding passed\n";
 }

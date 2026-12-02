@@ -685,7 +685,7 @@ Search filters the current overview scope by Unicode-normalized, case-insensitiv
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `app_labels_enabled` | bool | `1` | Show an application icon and name inside the lower edge of each eligible overview preview. Uses desktop IDs, StartupWMClass and executable aliases; SVG/PNG icons follow the GTK icon theme with hicolor fallback. Unknown apps show their app ID and a generic icon when available. Very small previews omit the chip. Metadata and textures are cached until overview closes. Disabling restores the selected-window title controlled by `show_focus_indicator`. |
+| `app_labels_enabled` | bool | `1` | Show a 48-logical-pixel application icon centered across the lower edge of each eligible overview preview, with the name underneath and no background pill. The stack may extend beyond the preview but stays inside its monitor. Uses desktop IDs, StartupWMClass and executable aliases; SVG/PNG icons follow the GTK icon theme with hicolor fallback. Unknown apps show their app ID and a generic icon when available. Very small previews omit the chip. Metadata and textures are cached until overview closes. Disabling restores the selected-window title controlled by `show_focus_indicator`. |
 | `window_decoration_enabled` | bool | `1` | Preserve eligible window borders and shadows on overview previews. This does not control Hymission's label chips or close buttons. |
 | `close_button_enabled` | bool | `0` | Show a clickable close button on eligible window previews. |
 | `close_button_size` | int | `18` | Close-button size in logical pixels. Also supplies the label-chip font-size scale. Values below `8` are clamped. |
