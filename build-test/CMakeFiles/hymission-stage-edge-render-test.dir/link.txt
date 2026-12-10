@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/hymission-stage-edge-render-test.dir/link.d "CMakeFiles/hymission-stage-edge-render-test.dir/tools/stage_edge_render_test.cpp.o" -o hymission-stage-edge-render-test  /usr/lib/libEGL.so /usr/lib/libGLESv2.so /usr/lib/libhyprutils.so /usr/lib/libhyprgraphics.so /usr/lib/libdrm.so

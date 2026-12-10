@@ -1,0 +1,1 @@
+/usr/bin/c++ -fPIC -O3 -DNDEBUG -shared -Wl,--dependency-file=CMakeFiles/hymission-snapshot-color-test.dir/link.d  -o libhymission-snapshot-color-test.so "CMakeFiles/hymission-snapshot-color-test.dir/tools/snapshot_color_test.cpp.o"  /usr/lib/libEGL.so /usr/lib/libGLESv2.so /usr/lib/libhyprutils.so /usr/lib/libhyprgraphics.so /usr/lib/libdrm.so

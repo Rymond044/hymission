@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/rymond044/Apps/hymission/build-test/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

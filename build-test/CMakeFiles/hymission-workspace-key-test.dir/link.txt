@@ -1,0 +1,1 @@
+/usr/bin/c++ -fPIC -O3 -DNDEBUG -shared -Wl,--dependency-file=CMakeFiles/hymission-workspace-key-test.dir/link.d  -o libhymission-workspace-key-test.so "CMakeFiles/hymission-workspace-key-test.dir/tools/workspace_key_test.cpp.o"  /usr/lib/libhyprutils.so

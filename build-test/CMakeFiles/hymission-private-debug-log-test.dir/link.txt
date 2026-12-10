@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/hymission-private-debug-log-test.dir/link.d "CMakeFiles/hymission-private-debug-log-test.dir/tools/private_debug_log_test.cpp.o" -o hymission-private-debug-log-test

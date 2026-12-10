@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/hymission-idle-task-test.dir/link.d "CMakeFiles/hymission-idle-task-test.dir/tools/idle_task_test.cpp.o" -o hymission-idle-task-test  /usr/lib/libwayland-server.so -lm
